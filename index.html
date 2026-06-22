@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manajemen Data Wisatawan</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background-color: #f4f7f6;
+        }
+        .container {
+            max-width: 700px;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+            margin: 0 auto;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+        .form-row .form-group {
+            flex: 1;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="text"], input[type="date"] {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #28a745;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #218838;
+        }
+        hr {
+            margin: 25px 0;
+            border: 0;
+            border-top: 1px solid #ccc;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #007bff;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Formulir Input Wisatawan</h2>
+    <form id="wisatawanForm">
+        <div class="form-group">
+            <label for="id_wisatawan">ID Wisatawan:</label>
+            <input type="text" id="id_wisatawan" required placeholder="Contoh: WST001">
+        </div>
+        
+        <div class="form-group">
+            <label for="nama_wisatawan">Nama Wisatawan:</label>
+            <input type="text" id="nama_wisatawan" required placeholder="Nama Lengkap">
+        </div>
+
+        <!-- Kolom Tambahan: Tempat & Tanggal Lahir -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="tempat_lahir">Tempat Lahir:</label>
+                <input type="text" id="tempat_lahir" required placeholder="Kota Kelahiran">
+            </div>
+            <div class="form-group">
+                <label for="tanggal_lahir">Tanggal Lahir:</label>
+                <input type="date" id="tanggal_lahir" required>
+            </div>
+        </div>
+
+        <button type="submit">Simpan Data</button>
+    </form>
+
+    <hr>
+
+    <h2>Daftar Wisatawan (Collection: Wisatawan)</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>ID Wisatawan</th>
+                <th>Nama Wisatawan</th>
+                <th>Tempat Lahir</th>
+                <th>Tanggal Lahir</th>
+            </tr>
+        </thead>
+        <tbody id="tabelWisatawan">
+            <!-- Data dari Firestore akan muncul di sini -->
+        </tbody>
+    </table>
+</div>
+
+<!-- SCRIPT FIREBASE MODULAR (v10+) -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    // Konfigurasi Firebase Anda
+    const firebaseConfig = {
+        apiKey: "AIzaSyDg4Y8q6jdiVHLS941ksHuJ4J79oareywA",
+        authDomain: "kelasa-62c5c.firebaseapp.com",
+        projectId: "kelasa-62c5c",
+        storageBucket: "kelasa-62c5c.firebasestorage.app",
+        messagingSenderId: "619136031517",
+        appId: "1:619136031517:web:1daa3b2c478ab9e3181ff4"
+    };
+
+    // Inisialisasi Firebase & Firestore
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const form = document.getElementById('wisatawanForm');
+    const tabelBody = document.getElementById('tabelWisatawan');
+
+    // 1. PROSES SIMPAN DATA (CREATE)
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const idWisatawan = document.getElementById('id_wisatawan').value;
+        const namaWisatawan = document.getElementById('nama_wisatawan').value;
+        const tempatLahir = document.getElementById('tempat_lahir').value;
+        const tanggalLahir = document.getElementById('tanggal_lahir').value;
+
+        try {
+            // Menyimpan data ke Firestore dengan ID Dokumen kustom (id_wisatawan)
+            await setDoc(doc(db, "Wisatawan", idWisatawan), {
+                id_wisatawan: idWisatawan,
+                nama_wisatawan: namaWisatawan,
+                tempat_lahir: tempatLahir,
+                tanggal_lahir: tanggalLahir
+            });
+
+            alert("Data Wisatawan berhasil disimpan!");
+            form.reset(); 
+        } catch (error) {
+            console.error("Gagal menyimpan data: ", error);
+            alert("Terjadi kesalahan, periksa console log.");
+        }
+    });
+
+    // 2. PROSES TAMPIL DATA SECARA REAL-TIME (READ)
+    onSnapshot(collection(db, "Wisatawan"), (snapshot) => {
+        tabelBody.innerHTML = ""; 
+        
+        snapshot.forEach((document) => {
+            const data = document.data();
+            
+            // Format tampilan tanggal (opsional, agar lebih rapi dari YYYY-MM-DD menjadi DD/MM/YYYY)
+            const tglFormatted = data.tanggal_lahir ? data.tanggal_lahir.split('-').reverse().join('/') : '-';
+
+            const baris = `
+                <tr>
+                    <td>${data.id_wisatawan || '-'}</td>
+                    <td>${data.nama_wisatawan || '-'}</td>
+                    <td>${data.tempat_lahir || '-'}</td>
+                    <td>${tglFormatted}</td>
+                </tr>
+            `;
+            tabelBody.innerHTML += baris;
+        });
+    });
+</script>
+
+</body>
+</html>
